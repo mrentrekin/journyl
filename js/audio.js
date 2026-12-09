@@ -40,9 +40,10 @@ export function playLine(text, { onend } = {}) {
 
 let speaking = null;
 /** The Listen button: read a passage aloud, tap again to stop. */
-export function speak(text, btn) {
+export function speak(text, btn, { whole = false } = {}) {
   if (speaking) { speaking.h.stop(); speaking.btn?.classList.remove('on'); const same = speaking.btn === btn; speaking = null; if (same) return; }
-  const parts = text.split(/(?<=[.!?])\s+/).filter(Boolean);
+  // Whole: the passage was recorded as one clip (the daily reflections).
+  const parts = whole ? [text] : text.split(/(?<=[.!?])\s+/).filter(Boolean);
   let i = 0;
   btn?.classList.add('on');
   const next = () => {

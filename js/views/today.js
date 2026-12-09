@@ -2,7 +2,6 @@
 import { h, icon, sfIcon, startOfDay, sameDay, addDays, fmt, dayOfYear, relativeDay, fmtTime, words } from '../ui.js';
 import { entries, pref } from '../store.js';
 import { quotes, reflections, reflectionRoots } from '../content/misc.js';
-import { affirmations } from '../content/practices.js';
 import { moods } from '../content/entries.js';
 import { newEntryFlow, openEntry, writeAbout, entryPicture, displayTitle, excerpt } from './write.js';
 import { openCalendar } from './calendar.js';
@@ -27,6 +26,8 @@ export async function renderToday() {
   const isToday = sameDay(selected, today);
   const name = (pref.get('name', '') || '').split(' ')[0];
 
+  const ofDay = list.filter((e) => sameDay(e.createdAt, selected));
+
   // ----- Header -----
   const header = h('div', {},
     h('div', { class: 'greeting' },
@@ -38,7 +39,8 @@ export async function renderToday() {
       h('button', { class: 'circle-btn glass serif', style: { fontSize: '19px', fontWeight: 600 }, 'aria-label': 'Settings', onclick: () => openSettings() },
         name ? name[0].toUpperCase() : icon('person')),
     ),
-    h('div', { class: 'dateline on-photo' }, fmt(selected, { weekday: 'long', month: 'long', day: 'numeric' })),
+    h('div', { class: 'dateline on-photo' }, fmt(selected, { weekday: 'long', month: 'long', day: 'numeric' }),
+      ofDay.length ? h('button', { class: 'day-count', onclick: () => openCalendar() }, ` · ${ofDay.length} ${ofDay.length === 1 ? 'entry' : 'entries'} ›`) : null),
   );
 
   // ----- The week: a pill on the chosen day, a dot on days you wrote -----
@@ -61,63 +63,14 @@ export async function renderToday() {
     weekOffset < 0 ? h('button', { onclick: () => { weekOffset = 0; selected = today; window.dispatchEvent(new Event('hashchange')); } }, 'This week ›') : h('span'),
   );
 
-  // ----- On this day -----
-  const memory = (() => {
-    if (!pref.get('memory', true)) return null;
-    for (let y = 1; y <= 10; y++) {
-      const d = new Date(selected); d.setFullYear(d.getFullYear() - y);
-      const e = list.find((x) => sameDay(x.createdAt, d));
-      if (e) return { e, label: y === 1 ? 'A year ago' : `${y} years ago` };
-    }
-    for (let m = 1; m <= 11; m++) {
-      const d = new Date(selected); d.setMonth(d.getMonth() - m);
-      const e = list.find((x) => sameDay(x.createdAt, d));
-      if (e) return { e, label: m === 1 ? 'A month ago' : `${m} months ago` };
-    }
-    return null;
-  })();
-
-  // ----- The day's entries -----
-  const ofDay = list.filter((e) => sameDay(e.createdAt, selected));
-
-  // ----- Carousel: the quote, the day's entries, a memory, your week, a line to carry -----
+  // ----- The quote of the day -----
   const q = quoteFor(selected);
-  const thisWeek = list.filter((e) => e.createdAt >= addDays(today, -6).getTime());
-  const streak = (() => { let n = 0; for (let d = today; written.has(d.getTime()); d = addDays(d, -1)) n++; return n; })();
-  const slides = [
-    h('div', { class: 'slide', role: 'button', tabindex: 0, 'aria-label': 'Write about this quote', onclick: () => writeAbout({ date: isToday ? null : selected, quote: q }) },
-      h('p', { class: 'quote-text' }, `“${q.text}”`),
-      h('div', { class: 'quote-by' }, `— ${q.author}`)),
-    ofDay.length ? h('div', { class: 'slide entries-slide' },
-      h('div', { class: 'row between' },
-        h('p', { class: 'eyebrow', style: { color: 'inherit', opacity: .75 } }, isToday ? 'Written today' : relativeDay(selected)),
-        h('button', { class: 'small', style: { fontWeight: 600, opacity: .75 }, onclick: () => openCalendar() }, ofDay.length > 2 ? `All ${ofDay.length}` : 'All entries')),
-      ofDay.slice(0, 2).map((e) => h('button', { class: 'mini-entry', onclick: () => openEntry(e) },
-        h('span', { class: 'pic', style: { backgroundImage: `url(${entryPicture(e)})` } }),
-        h('span', { class: 'grow' }, h('span', { class: 'when' }, `${fmtTime(e.createdAt)} · ${e.kind === 'Note' ? 'Write' : e.kind}`), h('span', { class: 't clamp-1' }, displayTitle(e)))))) : null,
-    memory ? h('div', { class: 'slide', role: 'button', tabindex: 0, onclick: () => openEntry(memory.e) },
-      h('p', { class: 'eyebrow', style: { color: 'inherit', opacity: .75 } }, 'On this day · ' + memory.label),
-      h('div', { class: 'row', style: { gap: '14px', marginTop: '12px', alignItems: 'center' } },
-        h('div', { class: 'thumb', style: { width: '64px', height: '64px', borderRadius: '16px', flex: 'none', backgroundSize: 'cover', backgroundPosition: 'center', backgroundImage: `url(${entryPicture(memory.e)})` } }),
-        h('p', { class: 'title-s clamp-2' }, displayTitle(memory.e)))) : null,
-    h('div', { class: 'slide' },
-      h('p', { class: 'eyebrow', style: { color: 'inherit', opacity: .75 } }, 'Your week'),
-      h('p', { class: 'stat-line', style: { marginTop: '10px' } },
-        thisWeek.length === 0 ? 'A fresh page. Your week starts with one line.'
-          : `${thisWeek.length} ${thisWeek.length === 1 ? 'entry' : 'entries'} and ${thisWeek.reduce((n, e) => n + words(e.text), 0).toLocaleString()} words this week.`),
-      h('p', { class: 'muted', style: { marginTop: '8px', color: 'inherit', opacity: .75 } },
-        streak > 1 ? `${streak} days in a row. Keep the thread going.` : streak === 1 ? 'You wrote today.' : 'Even a sentence counts.')),
-    h('div', { class: 'slide' },
-      h('p', { class: 'eyebrow', style: { color: 'inherit', opacity: .75 } }, 'Carry with you'),
-      h('p', { class: 'quote-text', style: { marginTop: '10px', fontSize: '24px' } }, affirmations[dayOfYear(selected) % affirmations.length])),
-  ].filter(Boolean);
-  const dots = h('div', { class: 'dots' }, slides.map((_, i) => h('i', { class: i === 0 ? 'on' : '' })));
-  const track = h('div', { class: 'track' }, slides);
-  track.addEventListener('scroll', () => {
-    const i = Math.round(track.scrollLeft / track.clientWidth);
-    [...dots.children].forEach((d, j) => d.classList.toggle('on', i === j));
-  }, { passive: true });
-  const carousel = h('div', { class: 'carousel glass' }, track, dots);
+  const carousel = h('div', {
+    class: 'carousel glass quote-card', role: 'button', tabindex: 0, 'aria-label': 'Write about this quote',
+    onclick: () => writeAbout({ date: isToday ? null : selected, quote: q }),
+  }, h('div', { class: 'slide' },
+    h('p', { class: 'quote-text' }, `“${q.text}”`),
+    h('div', { class: 'quote-by' }, `— ${q.author}`)));
 
   // ----- Today's reflection -----
   const r = reflectionFor(selected);
@@ -129,7 +82,7 @@ export async function renderToday() {
     h('p', { class: 'lead' }, [lead, rest[0]].filter(Boolean).join(' ')),
     h('p', { class: 'ask' }, r.carry),
     h('div', { class: 'actions' },
-      h('button', { onclick: (e) => speak(r.story + ' ' + r.carry, e.currentTarget) }, h('span', { class: 'play-ring' }, icon('play')), 'Listen · 1 min'),
+      h('button', { onclick: (e) => speak(spokenReflection(r), e.currentTarget, { whole: true }) }, h('span', { class: 'play-ring' }, icon('play')), 'Listen · 1 min'),
       h('button', { onclick: () => openReflection(r, root, isToday ? null : selected) }, 'Read', icon('chevRight', 'chev')),
     ),
   );
@@ -146,6 +99,9 @@ export async function renderToday() {
     h('div', { class: 'col right' }, carousel, reflection),
   );
 }
+
+// The same text the app keys its recorded reflections by (Reflection.spoken).
+const spokenReflection = (r) => `${r.title}\n\n${r.story}\n\n${r.carry}`;
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -177,7 +133,7 @@ function openReflection(r, root, date) {
         h('p', { class: 'body', style: { marginTop: '8px', opacity: .85 } }, root.note)) : null,
     ),
     h('div', { class: 'lesson-nav' },
-      h('button', { class: 'pill-btn glass', onclick: (e) => speak(r.story + ' ' + r.carry, e.currentTarget) }, icon('play'), 'Listen'),
+      h('button', { class: 'pill-btn glass', onclick: (e) => speak(spokenReflection(r), e.currentTarget, { whole: true }) }, icon('play'), 'Listen'),
       h('button', { class: 'pill-btn prominent', onclick: () => { api.close(); writeAbout({ date, reflection: r }); } }, icon('pencil'), 'Write about it')),
   ), { photo: document.querySelector('#backdrop .photo').style.backgroundImage.slice(5, -2) });
 }

@@ -603,3 +603,6 @@ body.fixed #page {
   body.hscroll #page > div > div:has(> .list-card), body.hscroll #page > div > div:has(> .practice-card) { break-inside: auto; }
   body.hscroll .segmented { max-width: 360px; }
 }
+.quote-card { cursor: pointer; }
+.quote-card .slide { padding-bottom: clamp(14px, 2.4dvh, 22px) !important; display: flex; flex-direction: column; justify-content: center; }
+.dateline .day-count { font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; opacity: .85; }
