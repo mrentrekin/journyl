@@ -1,0 +1,10 @@
+{
+  "name": "Journyl",
+  "short_name": "Journyl",
+  "description": "A simple yet elegant journal with a clinical focus.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F5F0E8",
+  "theme_color": "#F5F0E8",
+  "icons": [{ "src": "img/icon.png", "sizes": "512x512", "type": "image/png" }]
+}
