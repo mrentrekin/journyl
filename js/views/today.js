@@ -61,55 +61,6 @@ export async function renderToday() {
     weekOffset < 0 ? h('button', { onclick: () => { weekOffset = 0; selected = today; window.dispatchEvent(new Event('hashchange')); } }, 'This week ›') : h('span'),
   );
 
-  // ----- Carousel: the quote, your week in words, a line to carry -----
-  const q = quoteFor(selected);
-  const thisWeek = list.filter((e) => e.createdAt >= addDays(today, -6).getTime());
-  const streak = (() => { let n = 0; for (let d = today; written.has(d.getTime()); d = addDays(d, -1)) n++; return n; })();
-  const slides = [
-    h('div', { class: 'slide', role: 'button', tabindex: 0, 'aria-label': 'Write about this quote', onclick: () => writeAbout({ date: isToday ? null : selected, quote: q }) },
-      h('p', { class: 'quote-text' }, `“${q.text}”`),
-      h('div', { class: 'quote-by' }, `— ${q.author}`)),
-    h('div', { class: 'slide' },
-      h('p', { class: 'eyebrow', style: { color: 'inherit', opacity: .75 } }, 'Your week'),
-      h('p', { class: 'stat-line', style: { marginTop: '10px' } },
-        thisWeek.length === 0 ? 'A fresh page. Your week starts with one line.'
-          : `${thisWeek.length} ${thisWeek.length === 1 ? 'entry' : 'entries'} and ${thisWeek.reduce((n, e) => n + words(e.text), 0).toLocaleString()} words this week.`),
-      h('p', { class: 'muted', style: { marginTop: '8px', color: 'inherit', opacity: .75 } },
-        streak > 1 ? `${streak} days in a row. Keep the thread going.` : streak === 1 ? 'You wrote today.' : 'Even a sentence counts.')),
-    h('div', { class: 'slide' },
-      h('p', { class: 'eyebrow', style: { color: 'inherit', opacity: .75 } }, 'Carry with you'),
-      h('p', { class: 'quote-text', style: { marginTop: '10px', fontSize: '24px' } }, affirmations[dayOfYear(selected) % affirmations.length])),
-  ];
-  const dots = h('div', { class: 'dots' }, slides.map((_, i) => h('i', { class: i === 0 ? 'on' : '' })));
-  const track = h('div', { class: 'track' }, slides);
-  track.addEventListener('scroll', () => {
-    const i = Math.round(track.scrollLeft / track.clientWidth);
-    [...dots.children].forEach((d, j) => d.classList.toggle('on', i === j));
-  }, { passive: true });
-  const carousel = h('div', { class: 'carousel glass' }, track, dots);
-
-  // ----- Today's reflection -----
-  const r = reflectionFor(selected);
-  const root = reflectionRoots[r.title];
-  const [lead, ...rest] = r.story.split(/(?<=\.)\s+/);
-  const reflection = h('div', { class: 'card glass reflection', style: { marginTop: '14px' } },
-    h('p', { class: 'eyebrow', style: { color: 'inherit', opacity: .8 } }, isToday ? "Today's reflection" : 'Reflection'),
-    h('h2', { class: 'title-m' }, cap(r.title)),
-    h('p', { class: 'lead' }, [lead, rest[0]].filter(Boolean).join(' ')),
-    h('p', { class: 'ask' }, r.carry),
-    h('div', { class: 'actions' },
-      h('button', { onclick: (e) => speak(r.story + ' ' + r.carry, e.currentTarget) }, h('span', { class: 'play-ring' }, icon('play')), 'Listen · 1 min'),
-      h('button', { onclick: () => openReflection(r, root, isToday ? null : selected) }, 'Read', icon('chevRight', 'chev')),
-    ),
-  );
-
-  // ----- The pen -----
-  const pen = h('button', {
-    class: 'pill-btn glass', style: { marginTop: '14px' },
-    'aria-label': isToday ? 'Start a new entry' : `Write about ${fmt(selected, { weekday: 'long', month: 'long', day: 'numeric' })}`,
-    onclick: () => newEntryFlow({ date: isToday ? null : selected }),
-  }, icon('pencil'), h('span', { style: { letterSpacing: '.08em' } }, 'Journyl'));
-
   // ----- On this day -----
   const memory = (() => {
     if (!pref.get('memory', true)) return null;
@@ -129,17 +80,70 @@ export async function renderToday() {
   // ----- The day's entries -----
   const ofDay = list.filter((e) => sameDay(e.createdAt, selected));
 
-  return h('div', {},
-    header, week, weekNav, carousel, reflection, pen,
-    memory && h('button', { class: 'memory glass', style: { marginTop: '14px' }, onclick: () => openEntry(memory.e) },
-      h('div', { class: 'thumb', style: { backgroundImage: `url(${entryPicture(memory.e)})` } }),
-      h('div', { class: 'grow' },
-        h('p', { class: 'eyebrow', style: { color: 'inherit' } }, 'On this day · ' + memory.label),
-        h('p', { class: 'title-s clamp-2', style: { marginTop: '4px' } }, displayTitle(memory.e))),
-      icon('chevRight', 'chev')),
-    ofDay.length ? h('div', { style: { marginTop: '26px' } },
-      h('p', { class: 'eyebrow on-photo', style: { color: 'var(--card-ink)', marginBottom: '10px' } }, isToday ? 'Written today' : relativeDay(selected)),
-      ofDay.map(entryRow)) : null,
+  // ----- Carousel: the quote, the day's entries, a memory, your week, a line to carry -----
+  const q = quoteFor(selected);
+  const thisWeek = list.filter((e) => e.createdAt >= addDays(today, -6).getTime());
+  const streak = (() => { let n = 0; for (let d = today; written.has(d.getTime()); d = addDays(d, -1)) n++; return n; })();
+  const slides = [
+    h('div', { class: 'slide', role: 'button', tabindex: 0, 'aria-label': 'Write about this quote', onclick: () => writeAbout({ date: isToday ? null : selected, quote: q }) },
+      h('p', { class: 'quote-text' }, `“${q.text}”`),
+      h('div', { class: 'quote-by' }, `— ${q.author}`)),
+    ofDay.length ? h('div', { class: 'slide entries-slide' },
+      h('div', { class: 'row between' },
+        h('p', { class: 'eyebrow', style: { color: 'inherit', opacity: .75 } }, isToday ? 'Written today' : relativeDay(selected)),
+        h('button', { class: 'small', style: { fontWeight: 600, opacity: .75 }, onclick: () => openCalendar() }, ofDay.length > 2 ? `All ${ofDay.length}` : 'All entries')),
+      ofDay.slice(0, 2).map((e) => h('button', { class: 'mini-entry', onclick: () => openEntry(e) },
+        h('span', { class: 'pic', style: { backgroundImage: `url(${entryPicture(e)})` } }),
+        h('span', { class: 'grow' }, h('span', { class: 'when' }, `${fmtTime(e.createdAt)} · ${e.kind === 'Note' ? 'Write' : e.kind}`), h('span', { class: 't clamp-1' }, displayTitle(e)))))) : null,
+    memory ? h('div', { class: 'slide', role: 'button', tabindex: 0, onclick: () => openEntry(memory.e) },
+      h('p', { class: 'eyebrow', style: { color: 'inherit', opacity: .75 } }, 'On this day · ' + memory.label),
+      h('div', { class: 'row', style: { gap: '14px', marginTop: '12px', alignItems: 'center' } },
+        h('div', { class: 'thumb', style: { width: '64px', height: '64px', borderRadius: '16px', flex: 'none', backgroundSize: 'cover', backgroundPosition: 'center', backgroundImage: `url(${entryPicture(memory.e)})` } }),
+        h('p', { class: 'title-s clamp-2' }, displayTitle(memory.e)))) : null,
+    h('div', { class: 'slide' },
+      h('p', { class: 'eyebrow', style: { color: 'inherit', opacity: .75 } }, 'Your week'),
+      h('p', { class: 'stat-line', style: { marginTop: '10px' } },
+        thisWeek.length === 0 ? 'A fresh page. Your week starts with one line.'
+          : `${thisWeek.length} ${thisWeek.length === 1 ? 'entry' : 'entries'} and ${thisWeek.reduce((n, e) => n + words(e.text), 0).toLocaleString()} words this week.`),
+      h('p', { class: 'muted', style: { marginTop: '8px', color: 'inherit', opacity: .75 } },
+        streak > 1 ? `${streak} days in a row. Keep the thread going.` : streak === 1 ? 'You wrote today.' : 'Even a sentence counts.')),
+    h('div', { class: 'slide' },
+      h('p', { class: 'eyebrow', style: { color: 'inherit', opacity: .75 } }, 'Carry with you'),
+      h('p', { class: 'quote-text', style: { marginTop: '10px', fontSize: '24px' } }, affirmations[dayOfYear(selected) % affirmations.length])),
+  ].filter(Boolean);
+  const dots = h('div', { class: 'dots' }, slides.map((_, i) => h('i', { class: i === 0 ? 'on' : '' })));
+  const track = h('div', { class: 'track' }, slides);
+  track.addEventListener('scroll', () => {
+    const i = Math.round(track.scrollLeft / track.clientWidth);
+    [...dots.children].forEach((d, j) => d.classList.toggle('on', i === j));
+  }, { passive: true });
+  const carousel = h('div', { class: 'carousel glass' }, track, dots);
+
+  // ----- Today's reflection -----
+  const r = reflectionFor(selected);
+  const root = reflectionRoots[r.title];
+  const [lead, ...rest] = r.story.split(/(?<=\.)\s+/);
+  const reflection = h('div', { class: 'card glass reflection' },
+    h('p', { class: 'eyebrow', style: { color: 'inherit', opacity: .8 } }, isToday ? "Today's reflection" : 'Reflection'),
+    h('h2', { class: 'title-m' }, cap(r.title)),
+    h('p', { class: 'lead' }, [lead, rest[0]].filter(Boolean).join(' ')),
+    h('p', { class: 'ask' }, r.carry),
+    h('div', { class: 'actions' },
+      h('button', { onclick: (e) => speak(r.story + ' ' + r.carry, e.currentTarget) }, h('span', { class: 'play-ring' }, icon('play')), 'Listen · 1 min'),
+      h('button', { onclick: () => openReflection(r, root, isToday ? null : selected) }, 'Read', icon('chevRight', 'chev')),
+    ),
+  );
+
+  // ----- The pen -----
+  const pen = h('button', {
+    class: 'pill-btn glass pen',
+    'aria-label': isToday ? 'Start a new entry' : `Write about ${fmt(selected, { weekday: 'long', month: 'long', day: 'numeric' })}`,
+    onclick: () => newEntryFlow({ date: isToday ? null : selected }),
+  }, icon('pencil'), h('span', { style: { letterSpacing: '.08em' } }, 'Journyl'));
+
+  return h('div', { class: 'today' },
+    h('div', { class: 'col left' }, header, week, weekNav, pen),
+    h('div', { class: 'col right' }, carousel, reflection),
   );
 }
 

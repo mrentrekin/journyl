@@ -100,20 +100,42 @@ export async function render() {
   if (token !== renderToken) return;
   clear(page);
   page.className = 'fade-in';
+  layoutFor(tab);
   page.append(content);
+  page.scrollLeft = 0;
 }
+
+// Today is one fixed screen; on PCs the other tabs flow into columns that scroll sideways.
+function layoutFor(tab) {
+  document.body.classList.toggle('fixed', tab.id === 'today');
+  document.body.classList.toggle('hscroll', tab.id !== 'today');
+}
+const pcLayout = matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)');
+document.getElementById('page').addEventListener('wheel', (e) => {
+  const page = e.currentTarget;
+  if (!pcLayout.matches || !document.body.classList.contains('hscroll')) return;
+  if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || e.ctrlKey) return;
+  for (let n = e.target; n && n !== page; n = n.parentElement) {
+    if (n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return;
+  }
+  page.scrollLeft += e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY;
+  e.preventDefault();
+}, { passive: false });
 
 /** Re-render the page in place, keeping the scroll position (after a save, say). */
 export async function refresh() {
   const y = window.scrollY;
+  const x = document.getElementById('page').scrollLeft;
   const tab = current();
   const token = ++renderToken;
   const content = await tab.render();
   if (token !== renderToken) return;
   const page = clear(document.getElementById('page'));
   page.className = '';
+  layoutFor(tab);
   page.append(content);
   window.scrollTo(0, y);
+  page.scrollLeft = x;
 }
 
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });

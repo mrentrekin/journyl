@@ -504,3 +504,102 @@ body.immersive #tabs, body.immersive #mini-player { display: none; }
 
 .practice-card .meta svg, .list-card .meta svg { width: 14px; height: 14px; flex: none; }
 .list-card .chev, .reflection .actions .chev { width: 16px; height: 16px; }
+
+/* ---------- Today: always exactly one screen ---------- */
+
+.clamp-1 { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+body.fixed { overflow: hidden; }
+body.fixed #page {
+  height: 100dvh; min-height: 0; overflow: hidden;
+  padding-top: calc(env(safe-area-inset-top) + clamp(10px, 2.6dvh, 22px));
+  padding-bottom: calc(var(--tabbar) + clamp(14px, 2.5dvh, 26px) + env(safe-area-inset-bottom));
+}
+.today { height: 100%; display: flex; flex-direction: column; }
+.today .col { display: contents; }
+.today .pen { order: 9; margin-top: clamp(8px, 1.6dvh, 14px); flex: none; }
+.today .week { margin-top: clamp(6px, 1.6dvh, 18px); }
+.today .carousel { margin-top: clamp(6px, 1.6dvh, 16px); flex: none; }
+.today .carousel .slide { min-height: clamp(118px, 18dvh, 190px); padding: clamp(14px, 2.4dvh, 22px) 22px 28px; }
+.today .quote-text { font-size: clamp(21px, 3.1dvh, 27px); }
+.today .reflection {
+  margin-top: clamp(8px, 1.6dvh, 14px); flex: 1 1 0; min-height: 0;
+  display: flex; flex-direction: column; overflow: hidden; padding-top: clamp(14px, 2.2dvh, 20px); padding-bottom: clamp(12px, 1.8dvh, 16px);
+}
+.today .reflection .title-m { font-size: clamp(22px, 3.2dvh, 27px); margin-top: 6px; flex: none; }
+.today .reflection .eyebrow { flex: none; }
+.today .reflection .lead { flex: none; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.today .reflection .ask { flex: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.today .reflection .actions { margin-top: auto; padding-top: clamp(8px, 1.4dvh, 14px); flex: none; }
+@media (max-width: 899px) and (max-height: 900px) { .today .reflection .lead { -webkit-line-clamp: 1; } }
+@media (max-width: 899px) and (max-height: 840px) { .today .reflection .lead { display: none; } }
+@media (max-width: 899px) and (max-height: 720px) {
+  .greeting .name { font-size: 38px; }
+  .greeting .hello { font-size: 18px; }
+  .today .week .num { font-size: 18px; }
+  .today .reflection .ask { -webkit-line-clamp: 1; }
+  .today .reflection { padding-top: 12px; padding-bottom: 10px; }
+  .today .reflection .actions { padding-top: 8px; }
+  .today .week-nav { display: none; }
+}
+@media (max-width: 899px) and (max-height: 600px) { .today .reflection .ask { display: none; } }
+.mini-entry { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; margin-top: 10px; }
+.mini-entry .pic { width: 44px; height: 44px; border-radius: 12px; background-size: cover; background-position: center; flex: none; }
+.mini-entry .grow { min-width: 0; display: flex; flex-direction: column; }
+.mini-entry .when { font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+.mini-entry .t { font-family: var(--serif); font-size: 18px; font-weight: 600; }
+
+/* Today on wide screens: two columns side by side, still one screen. */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  body.fixed #page { max-width: 1120px; padding-left: 48px; padding-right: 48px; }
+  .today { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 0 44px; }
+  .today .col { display: flex; flex-direction: column; min-height: 0; }
+  .today .col.left {
+    align-self: center; padding: 30px 30px 28px; border-radius: 34px;
+    background: linear-gradient(160deg, rgba(255,255,255,.46), rgba(255,255,255,.24) 55%, rgba(255,255,255,.32));
+    -webkit-backdrop-filter: blur(10px) saturate(1.25); backdrop-filter: blur(10px) saturate(1.25);
+    border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255,255,255,.55);
+    color: var(--card-ink);
+  }
+  :root[data-tone="dark"] .today .col.left { background: linear-gradient(160deg, rgba(255,255,255,.12), rgba(0,0,0,.22) 60%, rgba(255,255,255,.06)); }
+  .today .col.left .on-photo { text-shadow: none; }
+  .today .col.left .week .sel { background: rgba(255,255,255,.5); }
+  .today .col.left .pen { margin-top: 28px; order: 0; }
+  .today .col.right { justify-content: center; }
+  .today .col.right .reflection { flex: 0 1 auto; }
+  .greeting .name { font-size: 58px; }
+}
+
+/* ---------- Welcome: fits the screen, never scrolls ---------- */
+
+.screen.fixed-screen .scroller { overflow: hidden; }
+.screen.fixed-screen .inner { padding: 0; min-height: 0; }
+.welcome { height: 100dvh; min-height: 0; overflow: hidden; padding-top: calc(env(safe-area-inset-top) + clamp(16px, 7dvh, 80px)); }
+.welcome .mark { width: clamp(56px, 10dvh, 92px); }
+.welcome h1 { margin-top: clamp(10px, 2.6dvh, 26px); font-size: clamp(28px, min(8.4vw, 4.8dvh), 40px); }
+.welcome .sub { font-size: clamp(15px, 2.2dvh, 18px); }
+.welcome .features { margin-top: clamp(12px, 3.6dvh, 34px); padding: clamp(12px, 2.2dvh, 20px) 20px; flex: 0 1 auto; min-height: 0; overflow: hidden; }
+.welcome .features li { font-size: clamp(14px, 2dvh, 16px); }
+.welcome .features li + li { margin-top: clamp(6px, 1.5dvh, 14px); }
+.welcome .note { padding-top: 12px; }
+@media (max-height: 600px) { .welcome .features li:nth-child(n+4) { display: none; } }
+
+/* ---------- PCs: the other tabs read left to right ---------- */
+
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  body.hscroll { overflow: hidden; }
+  body.hscroll #page {
+    max-width: none; height: 100dvh; min-height: 0; margin: 0; padding: 0;
+    overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+  body.hscroll #page > div {
+    height: 100%;
+    padding: 34px 56px calc(var(--tabbar) + 34px);
+    column-width: 360px; column-gap: 32px; column-fill: auto;
+  }
+  body.hscroll #page > div > *, body.hscroll .card, body.hscroll .list-card, body.hscroll .practice-card,
+  body.hscroll .entry-row, body.hscroll .article, body.hscroll .stats, body.hscroll .chart, body.hscroll .sound-grid > * { break-inside: avoid; }
+  body.hscroll .page-head, body.hscroll .eyebrow, body.hscroll h2, body.hscroll h3 { break-after: avoid; }
+  body.hscroll #page > div > div:has(> .list-card), body.hscroll #page > div > div:has(> .practice-card) { break-inside: auto; }
+  body.hscroll .segmented { max-width: 360px; }
+}

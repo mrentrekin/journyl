@@ -40,6 +40,6 @@ export function showWelcome() {
       h('button', { class: 'pill-btn glass', onclick: done }, 'Continue'),
       h('button', { class: 'text-btn', style: { marginTop: '6px' }, onclick: () => { input.value = ''; done(); } }, 'Skip'),
     );
-  }, { photo: 'img/bg/personal-brush-peak.jpg' });
+  }, { photo: 'img/bg/personal-brush-peak.jpg', cls: 'fixed-screen' });
   s.guard = () => false; // The welcome can't be dismissed with Escape.
 }
