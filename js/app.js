@@ -171,7 +171,8 @@ function placeGrid() {
   const secs = grid._sections;
   const labelH = Math.max(0, ...secs.filter((s) => s.label).map((s) => s.label.offsetHeight));
   const cardH = Math.max(1, ...secs.flatMap((s) => s.cards.map((c) => c.offsetHeight)));
-  const rows = Math.max(1, Math.min(6, Math.floor((body.clientHeight - padY - (labelH ? labelH + rowGap : 0) + rowGap) / (cardH + rowGap) + 0.12)));
+  const maxRows = grid.querySelector('.show-card') ? 2 : 6; // podcasts: always two rows
+  const rows = Math.max(1, Math.min(maxRows, Math.floor((body.clientHeight - padY - (labelH ? labelH + rowGap : 0) + rowGap) / (cardH + rowGap) + 0.12)));
   let col = 1;
   for (const sec of secs) {
     const span = Math.max(1, Math.ceil(sec.cards.length / rows));
@@ -190,12 +191,26 @@ window.addEventListener('resize', () => { clearTimeout(placeTimer); placeTimer =
 
 const scroller = () => document.querySelector('#page .hs-body');
 
-// A mouse wheel moves one column at a time; trackpads scroll sideways natively (and snap).
-let wheelAcc = 0, wheelLock = 0;
+// A mouse wheel moves one column at a time; a trackpad swipe scrolls freely, then settles on a column.
+const columnStep = (body) => {
+  const grid = body.querySelector('.hs-cols');
+  return (parseFloat(grid.style.gridAutoColumns) || 380) + (parseFloat(getComputedStyle(grid).columnGap) || 28);
+};
+const goToColumn = (body, i) => {
+  const max = body.scrollWidth - body.clientWidth;
+  body.scrollTo({ left: Math.max(0, Math.min(max, i * columnStep(body))), behavior: 'smooth' });
+};
+let wheelAcc = 0, wheelLock = 0, settleTimer;
 document.getElementById('page').addEventListener('wheel', (e) => {
   const body = scroller();
   if (!body || !body.contains(e.target)) return;
-  if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || e.ctrlKey) return;
+  if (e.ctrlKey) return;
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+    // Sideways trackpad swipe: let it scroll, then settle on the nearest column.
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => goToColumn(body, Math.round(body.scrollLeft / columnStep(body))), 160);
+    return;
+  }
   for (let n = e.target; n && n !== body; n = n.parentElement) {
     if (n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return;
   }
@@ -204,11 +219,18 @@ document.getElementById('page').addEventListener('wheel', (e) => {
   if (now < wheelLock) return;
   wheelAcc += e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY;
   if (Math.abs(wheelAcc) < 30) return;
-  const grid = body.querySelector('.hs-cols');
-  const step = parseFloat(grid.style.gridAutoColumns) + (parseFloat(getComputedStyle(grid).columnGap) || 28);
-  body.scrollBy({ left: Math.sign(wheelAcc) * step, behavior: 'smooth' });
-  wheelAcc = 0; wheelLock = now + 280;
+  const at = Math.round(body.scrollLeft / columnStep(body));
+  goToColumn(body, at + Math.sign(wheelAcc));
+  wheelAcc = 0; wheelLock = now + 320;
 }, { passive: false });
+// Keyboard: arrow keys page by column too.
+document.addEventListener('keydown', (e) => {
+  const body = scroller();
+  if (!body || document.querySelector('#layers > *') || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  goToColumn(body, Math.round(body.scrollLeft / columnStep(body)) + (e.key === 'ArrowRight' ? 1 : -1));
+  e.preventDefault();
+});
 
 /** Re-render the page in place, keeping the scroll position (after a save, say). */
 export async function refresh() {
