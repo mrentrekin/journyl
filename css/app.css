@@ -658,8 +658,8 @@ body.fixed #page {
   .hs-nav .circle-btn:disabled { opacity: .35; cursor: default; }
   .hs-nav svg { width: 18px; height: 18px; }
   .hs-head .page-head { padding-right: 120px; }
-  .hs-head .segmented { max-width: 300px; padding: 4px; }
-  .hs-head .segmented button { flex-direction: row; gap: 8px; padding: 8px 12px; font-size: 14px; }
+  .hs-head .segmented { width: fit-content; max-width: none !important; padding: 4px; align-self: flex-start; }
+  .hs-head .segmented button { flex: none; flex-direction: row; gap: 8px; padding: 8px 16px; font-size: 14px; white-space: nowrap; }
   .hs-head .segmented button svg { width: 17px; height: 17px; }
   .hs-cols .show-card { padding: 12px; gap: 14px; }
   .hs-cols .show-card .cover { width: 84px; height: 84px; border-radius: 15px; }
