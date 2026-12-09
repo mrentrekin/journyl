@@ -159,3 +159,6 @@ applyBackground();
 render();
 renderMiniPlayer();
 if (!pref.get('welcomed', false) || !pref.get('named', false)) showWelcome();
+
+// Fresh code on every visit (see sw.js).
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
