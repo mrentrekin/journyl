@@ -1,7 +1,11 @@
 // Today: greeting, your week, the quote of the day, a reflection, and the pen.
 import { h, icon, sfIcon, startOfDay, sameDay, addDays, fmt, dayOfYear, relativeDay, fmtTime, words } from '../ui.js';
 import { entries, pref } from '../store.js';
-import { quotes, reflections, reflectionRoots } from '../content/misc.js';
+import { quotes, reflections as baseReflections, reflectionRoots as baseRoots } from '../content/misc.js';
+import { moreReflections, moreRoots } from '../content/reflections-more.js';
+
+const reflections = [...baseReflections, ...moreReflections];
+const reflectionRoots = { ...baseRoots, ...moreRoots };
 import { moods } from '../content/entries.js';
 import { newEntryFlow, openEntry, writeAbout, entryPicture, displayTitle, excerpt } from './write.js';
 import { openCalendar } from './calendar.js';

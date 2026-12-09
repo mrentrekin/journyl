@@ -39,18 +39,30 @@ export function playLine(text, { onend } = {}) {
 }
 
 let speaking = null;
+
+/** While a passage plays, its button shows pause instead of play. */
+function setPlaying(btn, on) {
+  if (!btn) return;
+  btn.classList.toggle('on', on);
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  const svg = btn.querySelector('svg');
+  if (svg) svg.replaceWith(icon(on ? 'pause' : 'play'));
+}
+
 /** The Listen button: read a passage aloud, tap again to stop. */
 export function speak(text, btn, { whole = false } = {}) {
-  if (speaking) { speaking.h.stop(); speaking.btn?.classList.remove('on'); const same = speaking.btn === btn; speaking = null; if (same) return; }
+  if (speaking) { speaking.h.stop(); setPlaying(speaking.btn, false); const same = speaking.btn === btn; speaking = null; if (same) return; }
   // Whole: the passage was recorded as one clip (the daily reflections).
   const parts = whole ? [text] : text.split(/(?<=[.!?])\s+/).filter(Boolean);
   let i = 0;
-  btn?.classList.add('on');
+  setPlaying(btn, true);
+  const run = { btn, h: { stop() {} } };
   const next = () => {
-    if (!speaking || i >= parts.length) { btn?.classList.remove('on'); speaking = null; return; }
-    speaking.h = playLine(parts[i++], { onend: next });
+    if (speaking !== run) return;
+    if (i >= parts.length) { setPlaying(btn, false); speaking = null; return; }
+    run.h = playLine(parts[i++], { onend: next });
   };
-  speaking = { btn, h: { stop() {} } };
+  speaking = run;
   next();
 }
 

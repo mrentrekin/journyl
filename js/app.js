@@ -101,8 +101,8 @@ export async function render() {
   clear(page);
   page.className = 'fade-in';
   layoutFor(tab);
-  page.append(content);
-  page.scrollLeft = 0;
+  page.append(arrange(content, tab));
+  placeGrid();
 }
 
 // Today is one fixed screen; on PCs the other tabs flow into columns that scroll sideways.
@@ -111,21 +111,106 @@ function layoutFor(tab) {
   document.body.classList.toggle('hscroll', tab.id !== 'today');
 }
 const pcLayout = matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)');
+pcLayout.addEventListener('change', () => render());
+
+/** On PCs: the title and filters go across the top. Below, section headings sit in a band and
+ *  the cards fill a grid two or three deep, running left to right, every row lined up. */
+function arrange(content, tab) {
+  if (tab.id === 'today' || !pcLayout.matches) return content;
+  const head = h('div', { class: 'hs-head' });
+  const grid = h('div', { class: 'hs-cols' });
+  let top = true;
+  const flat = [];
+  const flatten = (el) => {
+    for (const k of [...el.children]) {
+      if (k.tagName === 'DIV' && !k.className) flatten(k); else flat.push(k);
+    }
+  };
+  for (const k of [...content.children]) {
+    if (top && k.matches('.page-head, .chips, .segmented')) { head.append(k); continue; }
+    if (top && k.firstElementChild?.matches('.chips')) head.append(k.firstElementChild);
+    top = false;
+    if (k.tagName === 'DIV' && !k.className) flatten(k); else flat.push(k);
+  }
+  // Group into sections: a heading (with the line under it) and the cards that follow.
+  const sections = [];
+  for (const el of flat) {
+    const isHead = el.matches('.eyebrow, .section-head');
+    const last = sections[sections.length - 1];
+    if (isHead) sections.push({ label: h('div', { class: 'hs-label' }, el), cards: [] });
+    else if (last && !last.cards.length && el.tagName === 'P' && !el.matches('.glass, .card')) last.label.append(el);
+    else { if (!last) sections.push({ label: null, cards: [] }); sections[sections.length - 1].cards.push(el); }
+  }
+  for (const sec of sections) { if (sec.label) grid.append(sec.label); grid.append(...sec.cards); }
+  grid._sections = sections;
+  content.classList.add('hs-root');
+  content.append(head, h('div', { class: 'hs-body' }, grid));
+  return content;
+}
+
+/** Fit whole columns to the window and place each card; runs after the page is in the DOM. */
+function placeGrid() {
+  const body = document.querySelector('#page .hs-body');
+  const grid = body?.querySelector('.hs-cols');
+  if (!grid?._sections) return;
+  const cs = getComputedStyle(grid);
+  const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+  const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  const gap = parseFloat(cs.columnGap) || 28;
+  const rowGap = parseFloat(cs.rowGap) || 14;
+  const avail = body.clientWidth - padX;
+  const per = Math.max(1, Math.round((avail + gap) / (380 + gap)));
+  const colW = Math.floor((avail - (per - 1) * gap) / per);
+  grid.style.gridAutoColumns = colW + 'px';
+  grid.style.setProperty('--col', colW + 'px');
+  // Measure at that width, then decide how many cards fit in a column.
+  for (const el of grid.children) { el.style.gridColumn = '1'; el.style.gridRow = 'auto'; }
+  const secs = grid._sections;
+  const labelH = Math.max(0, ...secs.filter((s) => s.label).map((s) => s.label.offsetHeight));
+  const cardH = Math.max(1, ...secs.flatMap((s) => s.cards.map((c) => c.offsetHeight)));
+  const rows = Math.max(1, Math.min(6, Math.floor((body.clientHeight - padY - (labelH ? labelH + rowGap : 0) + rowGap) / (cardH + rowGap) + 0.12)));
+  let col = 1;
+  for (const sec of secs) {
+    const span = Math.max(1, Math.ceil(sec.cards.length / rows));
+    if (sec.label) { sec.label.style.gridColumn = `${col} / span ${span}`; sec.label.style.gridRow = '1'; }
+    sec.cards.forEach((c, i) => {
+      c.style.gridColumn = String(col + Math.floor(i / rows));
+      c.style.gridRow = String(2 + (i % rows));
+    });
+    col += span;
+  }
+  grid.style.gridTemplateRows = `${labelH ? 'auto' : '0px'} repeat(${rows}, auto)`;
+  grid.style.paddingRight = (body.clientWidth - avail - parseFloat(cs.paddingLeft)) + 'px';
+}
+let placeTimer;
+window.addEventListener('resize', () => { clearTimeout(placeTimer); placeTimer = setTimeout(placeGrid, 120); });
+
+const scroller = () => document.querySelector('#page .hs-body');
+
+// A mouse wheel moves one column at a time; trackpads scroll sideways natively (and snap).
+let wheelAcc = 0, wheelLock = 0;
 document.getElementById('page').addEventListener('wheel', (e) => {
-  const page = e.currentTarget;
-  if (!pcLayout.matches || !document.body.classList.contains('hscroll')) return;
+  const body = scroller();
+  if (!body || !body.contains(e.target)) return;
   if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || e.ctrlKey) return;
-  for (let n = e.target; n && n !== page; n = n.parentElement) {
+  for (let n = e.target; n && n !== body; n = n.parentElement) {
     if (n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return;
   }
-  page.scrollLeft += e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY;
   e.preventDefault();
+  const now = performance.now();
+  if (now < wheelLock) return;
+  wheelAcc += e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY;
+  if (Math.abs(wheelAcc) < 30) return;
+  const grid = body.querySelector('.hs-cols');
+  const step = parseFloat(grid.style.gridAutoColumns) + (parseFloat(getComputedStyle(grid).columnGap) || 28);
+  body.scrollBy({ left: Math.sign(wheelAcc) * step, behavior: 'smooth' });
+  wheelAcc = 0; wheelLock = now + 280;
 }, { passive: false });
 
 /** Re-render the page in place, keeping the scroll position (after a save, say). */
 export async function refresh() {
   const y = window.scrollY;
-  const x = document.getElementById('page').scrollLeft;
+  const x = scroller()?.scrollLeft || 0;
   const tab = current();
   const token = ++renderToken;
   const content = await tab.render();
@@ -133,9 +218,10 @@ export async function refresh() {
   const page = clear(document.getElementById('page'));
   page.className = '';
   layoutFor(tab);
-  page.append(content);
+  page.append(arrange(content, tab));
+  placeGrid();
   window.scrollTo(0, y);
-  page.scrollLeft = x;
+  if (scroller()) scroller().scrollLeft = x;
 }
 
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });

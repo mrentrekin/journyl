@@ -495,6 +495,7 @@ body.immersive #tabs, body.immersive #mini-player { display: none; }
 .toast { position: fixed; z-index: 60; left: 50%; bottom: calc(110px + env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 12px 18px; border-radius: 999px; font-size: 14px; font-weight: 600; animation: fadeIn .25s ease both; }
 
 .empty { text-align: center; padding: 34px 20px; }
+.empty > svg { width: 34px; height: 34px; opacity: .7; margin: 0 auto; display: block; }
 .empty .title-s { margin-top: 10px; }
 .empty p { margin-top: 6px; font-size: 15px; opacity: .8; }
 
@@ -583,25 +584,33 @@ body.fixed #page {
 .welcome .note { padding-top: 12px; }
 @media (max-height: 600px) { .welcome .features li:nth-child(n+4) { display: none; } }
 
-/* ---------- PCs: the other tabs read left to right ---------- */
+/* ---------- PCs: title and filters across the top, cards in columns that run left to right ---------- */
 
 @media (min-width: 900px) and (hover: hover) and (pointer: fine) {
   body.hscroll { overflow: hidden; }
-  body.hscroll #page {
-    max-width: none; height: 100dvh; min-height: 0; margin: 0; padding: 0;
-    overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
-    scrollbar-width: thin;
+  body.hscroll #page { max-width: none; height: 100dvh; min-height: 0; margin: 0; padding: 0; overflow: hidden; }
+  .hs-root { height: 100%; display: flex; flex-direction: column; }
+  .hs-head { flex: none; padding: calc(env(safe-area-inset-top) + 30px) 56px 6px; display: flex; flex-direction: column; gap: 14px; }
+  .hs-head .page-head { margin-bottom: 0; }
+  .hs-head .segmented { max-width: 420px; }
+  .hs-head .chips { margin: 0; }
+  .hs-body {
+    flex: 1; min-height: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none;
+    scroll-snap-type: x mandatory; scroll-padding-inline: 56px;
+    clip-path: inset(-200px 40px -200px 40px); /* hide the edge of the columns just out of view */
   }
-  body.hscroll #page > div {
-    height: 100%;
-    padding: 34px 56px calc(var(--tabbar) + 34px);
-    column-width: 360px; column-gap: 32px; column-fill: auto;
+  .hs-body::-webkit-scrollbar { display: none; }
+  .hs-cols > :not(.hs-label) { scroll-snap-align: start; }
+  .hs-cols {
+    display: grid; grid-auto-flow: column; grid-auto-columns: 380px;
+    column-gap: 28px; row-gap: 14px; align-content: start; align-items: stretch;
+    width: max-content; min-height: 100%;
+    padding: 14px 56px calc(var(--tabbar) + 18px);
   }
-  body.hscroll #page > div > *, body.hscroll .card, body.hscroll .list-card, body.hscroll .practice-card,
-  body.hscroll .entry-row, body.hscroll .article, body.hscroll .stats, body.hscroll .chart, body.hscroll .sound-grid > * { break-inside: avoid; }
-  body.hscroll .page-head, body.hscroll .eyebrow, body.hscroll h2, body.hscroll h3 { break-after: avoid; }
-  body.hscroll #page > div > div:has(> .list-card), body.hscroll #page > div > div:has(> .practice-card) { break-inside: auto; }
-  body.hscroll .segmented { max-width: 360px; }
+  .hs-cols > * { margin: 0 !important; min-width: 0; }
+  .hs-cols > .stats, .hs-cols > .crisis, .hs-cols > .empty { align-self: start; }
+  .hs-cols > .hs-label { align-self: end; justify-self: start; padding-bottom: 2px; position: sticky; left: 56px; max-width: max(var(--col, 380px), 560px); }
+  .hs-cols > .hs-label > * + * { margin-top: 4px; }
 }
 .quote-card { cursor: pointer; }
 .quote-card .slide { padding-bottom: clamp(14px, 2.4dvh, 22px) !important; display: flex; flex-direction: column; justify-content: center; }
