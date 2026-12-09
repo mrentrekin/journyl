@@ -650,3 +650,18 @@ body.fixed #page {
   .hs-cols .pic-wrap:has(.pic-badge) + .pic-body { padding-top: 24px; }
   .hs-cols .pic-body p { -webkit-line-clamp: 2; }
 }
+
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .hs-root { position: relative; }
+  .hs-nav { position: absolute; right: 56px; z-index: 2; display: flex; gap: 10px; top: calc(env(safe-area-inset-top) + 30px); }
+  .hs-nav[hidden] { display: none; }
+  .hs-nav .circle-btn:disabled { opacity: .35; cursor: default; }
+  .hs-nav svg { width: 18px; height: 18px; }
+  .hs-head .page-head { padding-right: 120px; }
+  .hs-head .segmented { max-width: 300px; padding: 4px; }
+  .hs-head .segmented button { flex-direction: row; gap: 8px; padding: 8px 12px; font-size: 14px; }
+  .hs-head .segmented button svg { width: 17px; height: 17px; }
+  .hs-cols .show-card { padding: 12px; gap: 14px; }
+  .hs-cols .show-card .cover { width: 84px; height: 84px; border-radius: 15px; }
+  .hs-cols .show-card p { -webkit-line-clamp: 2; }
+}

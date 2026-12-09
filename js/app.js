@@ -146,8 +146,22 @@ function arrange(content, tab) {
   }
   for (const sec of sections) { if (sec.label) grid.append(sec.label); grid.append(...sec.cards); }
   grid._sections = sections;
+  const body = h('div', { class: 'hs-body' }, grid);
+  const step = (dir) => goToColumn(body, Math.round(body.scrollLeft / columnStep(body)) + dir);
+  const prev = h('button', { class: 'circle-btn glass', 'aria-label': 'Previous', onclick: () => step(-1) }, icon('chevLeft'));
+  const next = h('button', { class: 'circle-btn glass', 'aria-label': 'Next', onclick: () => step(1) }, icon('chevRight'));
+  const nav = h('div', { class: 'hs-nav' }, prev, next);
+  const update = () => {
+    const max = body.scrollWidth - body.clientWidth;
+    nav.hidden = max < 4;
+    prev.disabled = body.scrollLeft < 4;
+    next.disabled = body.scrollLeft > max - 4;
+  };
+  body.addEventListener('scroll', update, { passive: true });
+  requestAnimationFrame(update);
+  body._updateNav = update;
   content.classList.add('hs-root');
-  content.append(head, h('div', { class: 'hs-body' }, grid));
+  content.append(head, nav, body);
   return content;
 }
 
@@ -171,8 +185,8 @@ function placeGrid() {
   const secs = grid._sections;
   const labelH = Math.max(0, ...secs.filter((s) => s.label).map((s) => s.label.offsetHeight));
   const cardH = Math.max(1, ...secs.flatMap((s) => s.cards.map((c) => c.offsetHeight)));
-  const maxRows = grid.querySelector('.show-card') ? 2 : 6; // podcasts: always two rows
-  const rows = Math.max(1, Math.min(maxRows, Math.floor((body.clientHeight - padY - (labelH ? labelH + rowGap : 0) + rowGap) / (cardH + rowGap) + 0.12)));
+  const podcasts = !!grid.querySelector('.show-card');
+  const rows = podcasts ? 2 : Math.max(1, Math.min(6, Math.floor((body.clientHeight - padY - (labelH ? labelH + rowGap : 0) + rowGap) / (cardH + rowGap) + 0.12)));
   let col = 1;
   for (const sec of secs) {
     const span = Math.max(1, Math.ceil(sec.cards.length / rows));
@@ -185,6 +199,7 @@ function placeGrid() {
   }
   grid.style.gridTemplateRows = `${labelH ? 'auto' : '0px'} repeat(${rows}, auto)`;
   grid.style.paddingRight = (body.clientWidth - avail - parseFloat(cs.paddingLeft)) + 'px';
+  body._updateNav?.();
 }
 let placeTimer;
 window.addEventListener('resize', () => { clearTimeout(placeTimer); placeTimer = setTimeout(placeGrid, 120); });
