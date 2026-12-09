@@ -1,5 +1,5 @@
 // Learn: short lessons on real therapy skills, grouped by approach.
-import { h, icon, sfIcon, screen } from '../ui.js';
+import { h, icon, sfIcon, screen, PHOTOS, cardImage } from '../ui.js';
 import { pref, logSession } from '../store.js';
 import { skills, skillApproaches, skillDomains } from '../content/skills.js';
 import { thinkingTraps } from '../content/misc.js';
@@ -19,7 +19,7 @@ export function renderLearn() {
 
   return h('div', {},
     h('div', { class: 'page-head' }, h('h1', {}, 'Learn'),
-      h('span', { class: 'small on-photo', style: { fontWeight: 600 } }, `${done.size} of ${skills.length} done`)),
+      h('span', { class: 'count-pill glass' }, `${done.size} of ${skills.length} done`)),
     h('div', { class: 'chips scroll' }, chips.map((c) => h('button', {
       class: 'chip glass' + (c.id === filter ? ' selected' : ''), style: c.id === filter ? { background: 'var(--ink)', color: 'var(--paper)' } : null,
       onclick: () => pref.set('learnFilter', c.id),
@@ -31,15 +31,18 @@ export function renderLearn() {
   );
 }
 
+// Each lesson gets one of the practice photos, spread so neighbors differ.
+const lessonPhoto = (s) => PHOTOS[(skills.indexOf(s) * 8) % PHOTOS.length];
+
 function lessonCard(s, isDone) {
-  return h('button', { class: 'list-card glass', onclick: () => openLesson(s) },
-    h('div', { class: 'icon' }, sfIcon(s.symbol, 'book')),
-    h('div', { class: 'grow' },
+  return h('button', { class: 'pic-card glass', onclick: () => openLesson(s) },
+    h('div', { class: 'pic-wrap' }, cardImage(lessonPhoto(s), s.id),
+      h('span', { class: 'pic-badge' }, sfIcon(s.symbol, 'book'))),
+    h('div', { class: 'pic-body' },
+      h('div', { class: 'kicker' }, s.clinical),
       h('h3', {}, s.title),
-      h('div', { class: 'sub' }, s.clinical),
-      h('p', { class: 'desc clamp-3' }, s.summary),
-      h('div', { class: 'meta' }, isDone ? '✓ Done · ' : '', `${s.readMinutes} min read`)),
-    icon('chevRight', 'chev'));
+      h('p', { class: 'clamp-3' }, s.summary),
+      h('div', { class: 'meta' }, isDone ? '✓ Done · ' : '', `${s.readMinutes} min read`)));
 }
 
 const domainName = (id) => skillDomains.find((d) => d.id === id)?.raw || '';

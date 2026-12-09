@@ -1,10 +1,16 @@
 // Grow: hand-picked articles and podcasts about mental health.
-import { h, icon, sheet, fmt, toast } from '../ui.js';
+import { h, icon, sheet, fmt, toast, cardImage } from '../ui.js';
 import { pref } from '../store.js';
 import { articleTopics, podcastShows, offTopicPattern } from '../content/misc.js';
 
 const blocked = new RegExp(offTopicPattern, 'i');
 let articles = null;
+let podcastInfo = null;
+async function loadPodcastInfo() {
+  if (podcastInfo) return podcastInfo;
+  try { podcastInfo = await (await fetch('data/podcasts.json', { cache: 'no-cache' })).json(); } catch { podcastInfo = {}; }
+  return podcastInfo;
+}
 const shows = new Map(); // id → { episodes, image } once loaded
 
 async function loadArticles() {
@@ -23,7 +29,7 @@ export async function renderGrow() {
   return h('div', {},
     h('div', { class: 'page-head' }, h('h1', {}, 'Grow')),
     seg,
-    mode === 'read' ? await read() : listen());
+    mode === 'read' ? await read() : await listen());
 }
 
 async function read() {
@@ -36,21 +42,28 @@ async function read() {
         class: 'chip glass' + (t.id === topic ? ' selected' : ''), onclick: () => pref.set('growTopic', t.id),
       }, t.name))),
     h('div', { style: { marginTop: '12px' } },
-      shown.length ? shown.slice(0, 60).map((a) => h('a', { class: 'article glass', href: a.link, target: '_blank', rel: 'noopener' },
-        h('div', { class: 'src' }, `${a.source} · ${fmt(a.date, { month: 'short', day: 'numeric' })}`),
-        h('h3', {}, a.title),
-        a.summary ? h('p', { class: 'clamp-3' }, a.summary) : null))
+      shown.length ? shown.slice(0, 60).map((a) => h('a', { class: 'pic-card glass article-card', href: a.link, target: '_blank', rel: 'noopener' },
+        h('div', { class: 'pic-wrap' }, cardImage(a.image, a.link)),
+        h('div', { class: 'pic-body' },
+          h('div', { class: 'kicker' }, `${a.source} · ${fmt(a.date, { month: 'short', day: 'numeric' })}`),
+          h('h3', { class: 'clamp-3' }, a.title),
+          a.summary ? h('p', { class: 'clamp-2' }, a.summary) : null)))
         : h('div', { class: 'card glass empty' }, h('p', { class: 'title-s' }, 'Nothing here yet'), h('p', {}, 'Articles are gathered when the site is published.'))),
   );
 }
 
-function listen() {
+async function listen() {
+  const info = await loadPodcastInfo();
   return h('div', { style: { marginTop: '16px' } },
-    h('p', { class: 'on-photo', style: { margin: '0 0 12px' } }, 'Shows about the mind, chosen for being kind and well-sourced.'),
-    podcastShows.map((s) => h('button', { class: 'list-card glass', onclick: () => openShow(s) },
-      h('div', { class: 'icon' }, icon('headphones')),
-      h('div', { class: 'grow' }, h('h3', {}, s.name), h('div', { class: 'sub' }, s.by)),
-      icon('chevRight', 'chev'))));
+    h('p', { class: 'eyebrow section-head on-photo', style: { color: 'var(--card-ink)' } }, 'Podcasts'),
+    h('p', { class: 'on-photo', style: { margin: '4px 0 12px' } }, 'Shows about the mind, chosen for being kind and well-sourced.'),
+    podcastShows.map((s) => h('button', { class: 'show-card glass', onclick: () => openShow(s) },
+      cardImage(info[s.id]?.art, s.id, 'cover'),
+      h('div', { class: 'grow' },
+        h('h3', {}, s.name),
+        h('div', { class: 'sub' }, s.by),
+        info[s.id]?.about ? h('p', { class: 'clamp-3' }, info[s.id].about) : null,
+        h('div', { class: 'meta' }, icon('headphones'), 'Episodes')))));
 }
 
 async function loadShow(s) {

@@ -227,3 +227,14 @@ export function relativeDay(d) {
 export const words = (s) => (s || '').trim().split(/\s+/).filter(Boolean).length;
 export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
 export const pick = (arr, seed) => arr[((seed % arr.length) + arr.length) % arr.length];
+
+/** The app's practice photos, used where a card has no picture of its own. */
+export const PHOTOS = ['be-present','better-sleep','body-scan','box-breathing','built-to-grow','calmer-mind','deep-breathing','evening-unwind','extended-exhale','five-five','focus-clarity','four-seven-eight','hard-conversation','letting-go','midday-reset','morning-intention','reduce-anxiety','safe-place','self-compassion','sigh','wim-hof'].map((n) => `img/practice/practice-${n}.jpg`);
+export const photoFor = (key) => { let n = 0; for (const c of String(key)) n = (n * 31 + c.charCodeAt(0)) >>> 0; return PHOTOS[n % PHOTOS.length]; };
+
+/** A picture for a card: lazy, no referrer, and a practice photo if the image won't load. */
+export function cardImage(src, fallbackKey, cls = 'pic') {
+  const img = h('img', { class: cls, src: src || photoFor(fallbackKey), alt: '', loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' });
+  img.addEventListener('error', () => { const f = photoFor(fallbackKey); if (!img.src.endsWith(f)) img.src = f; }, { once: true });
+  return img;
+}

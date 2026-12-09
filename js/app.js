@@ -138,7 +138,10 @@ function arrange(content, tab) {
     const isHead = el.matches('.eyebrow, .section-head');
     const last = sections[sections.length - 1];
     if (isHead) sections.push({ label: h('div', { class: 'hs-label' }, el), cards: [] });
-    else if (last && !last.cards.length && el.tagName === 'P' && !el.matches('.glass, .card')) last.label.append(el);
+    else if ((!last || !last.cards.length) && el.tagName === 'P' && !el.matches('.glass, .card')) {
+      if (!last) sections.push({ label: h('div', { class: 'hs-label' }), cards: [] });
+      sections[sections.length - 1].label.append(el);
+    }
     else { if (!last) sections.push({ label: null, cards: [] }); sections[sections.length - 1].cards.push(el); }
   }
   for (const sec of sections) { if (sec.label) grid.append(sec.label); grid.append(...sec.cards); }
