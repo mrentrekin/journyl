@@ -56,17 +56,18 @@ export function openLesson(s) {
     const isSaved = saved.has(s.id);
     const next = () => { page++; api.render(); api.top(); };
     const back = () => { page--; api.render(); api.top(); };
+    queueMicrotask(() => fitPage(api));
+    if (!api.el.dataset.fit) { api.el.dataset.fit = 1; api.el.addEventListener('refit', () => fitPage(api)); }
 
     let body;
     if (page === 0) {
-      body = h('div', { style: { minHeight: '62dvh', display: 'flex', alignItems: 'center' } },
-        h('div', { class: 'lesson-card glass', style: { width: '100%' } },
-          sfIcon(s.symbol, 'book'),
+      body = h('div', { class: 'lesson-card glass lesson-cover' },
+          h('span', { class: 'lesson-icon' }, sfIcon(s.symbol, 'book')),
           h('p', { class: 'eyebrow', style: { color: 'inherit', marginTop: '14px' } }, domainName(s.domain)),
           h('h2', { class: 'head' }, s.title),
           h('p', { class: 'clin' }, s.clinical),
           h('p', { class: 'lead' }, s.summary),
-          h('p', { class: 'meta' }, `5 parts · ${s.readMinutes} min read · ${s.experimentMinutes} min experiment`)));
+          h('p', { class: 'meta' }, `5 parts · ${s.readMinutes} min read · ${s.experimentMinutes} min experiment`));
     } else if (page === 1) {
       body = part('Why it matters', s.title, paras(s.why), s.id === 'thinking-traps' ? traps() : null);
     } else if (page === 2) {
@@ -74,7 +75,7 @@ export function openLesson(s) {
         s.safety ? h('p', { class: 'crisis' }, s.safety) : null,
         s.sourceURL ? h('a', { href: s.sourceURL, target: '_blank', rel: 'noopener', class: 'small', style: { display: 'inline-flex', gap: '6px', alignItems: 'center', marginTop: '14px', fontWeight: 600 } }, s.sourceName, icon('external')) : h('p', { class: 'small muted', style: { marginTop: '14px' } }, s.sourceName));
     } else if (page === 3) {
-      body = h('div', { class: 'experiment', style: { marginTop: '24px' } },
+      body = h('div', { class: 'experiment' },
         h('p', { class: 'eyebrow' }, `Try it · ${s.experimentMinutes} min`),
         h('h2', { class: 'title-m' }, 'A small experiment'),
         h('p', {}, s.experiment));
@@ -88,7 +89,7 @@ export function openLesson(s) {
       if (!doneSet.has(s.id)) { doneSet.add(s.id); pref.set('doneLessons', [...doneSet]); await logSession('lesson', s.title, s.readMinutes); }
     };
 
-    return h('div', {},
+    return h('div', { class: 'lesson-page' },
       h('div', { class: 'topbar' },
         h('button', { class: 'circle-btn glass', 'aria-label': 'Close', onclick: () => api.close() }, icon('chevLeft')),
         h('span'),
@@ -96,7 +97,7 @@ export function openLesson(s) {
           isSaved ? saved.delete(s.id) : saved.add(s.id); pref.set('savedLessons', [...saved]); api.render();
         } }, icon(isSaved ? 'bookmarkFill' : 'bookmark'))),
       h('div', { class: 'progress on-photo' }, Array.from({ length: PAGES }, (_, i) => h('i', { class: i <= page ? 'on' : '' }))),
-      body,
+      h('div', { class: 'lesson-stage' }, body),
       h('div', { class: 'lesson-nav' },
         page > 0 ? h('button', { class: 'pill-btn glass', onclick: back }, icon('chevLeft'), 'Back') : null,
         page === 0 ? h('button', { class: 'pill-btn glass', onclick: next }, icon('arrowRight'), 'Begin')
@@ -104,17 +105,31 @@ export function openLesson(s) {
           : h('button', { class: 'pill-btn prominent', onclick: async () => { await finish(); api.close(); writeAbout({ prompt: s.prompt, title: s.title }); } }, icon('pencil'), 'Write')),
       page === PAGES - 1 ? h('button', { class: 'text-btn', style: { display: 'block', margin: '10px auto 0' }, onclick: async () => { await finish(); api.close(); } }, 'Finish without writing') : null,
     );
-  }, { photo: document.querySelector('#backdrop .photo').style.backgroundImage.slice(5, -2) });
+  }, { cls: 'lesson-screen', photo: document.querySelector('#backdrop .photo').style.backgroundImage.slice(5, -2) });
 }
 
+// Each lesson page fits the window: on wide screens long text goes into two
+// columns first, then the type steps down until nothing scrolls.
+function fitPage(api) {
+  const sc = api.scroller; const inner = sc?.firstElementChild;
+  if (!inner) return;
+  const over = () => sc.scrollHeight > sc.clientHeight + 1;
+  inner.classList.remove('two-col'); inner.style.setProperty('--ls', 1);
+  if (!over()) return;
+  if (innerWidth >= 900 && inner.querySelector('.lesson-body')) { inner.classList.add('two-col'); if (!over()) return; }
+  for (let k = 0.96; k >= 0.7 && over(); k -= 0.04) inner.style.setProperty('--ls', k.toFixed(2));
+}
+let fitTimer;
+addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(() => { const el = document.querySelector('.lesson-screen'); if (el) el.dispatchEvent(new Event('refit')); }, 120); });
+
 function part(eyebrow, title, ...kids) {
-  return h('div', { class: 'lesson-card glass', style: { marginTop: '24px' } },
+  return h('div', { class: 'lesson-card glass' },
     h('p', { class: 'eyebrow', style: { color: 'inherit' } }, eyebrow),
     h('h2', { class: 'title-m', style: { marginTop: '10px' } }, title),
     h('div', { class: 'lesson-body', style: { marginTop: '14px' } }, kids));
 }
 
 function traps() {
-  return h('div', { style: { marginTop: '16px' } }, thinkingTraps.map((t) => h('div', { style: { marginTop: '12px' } },
+  return h('div', { class: 'traps' }, thinkingTraps.map((t) => h('div', {},
     h('strong', {}, t.name), h('div', { class: 'small', style: { opacity: .85 } }, t.meaning), h('div', { class: 'small', style: { fontStyle: 'italic', opacity: .7 } }, `“${t.example}”`))));
 }

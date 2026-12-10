@@ -391,7 +391,32 @@ body.immersive #tabs, body.immersive #mini-player { display: none; }
 .experiment .eyebrow { color: rgba(255,255,255,.65); }
 .experiment .title-m { color: #fff; margin-top: 10px; }
 .experiment p { margin-top: 12px; font-size: 17px; line-height: 1.5; }
-.lesson-nav { display: flex; gap: 12px; margin-top: 22px; }
+.lesson-nav { display: flex; gap: 12px; margin-top: 18px; flex: none; }
+
+.traps { display: grid; gap: 12px; margin-top: 16px; }
+.traps .small { font-size: calc(14px * var(--ls, 1)); }
+
+/* Lesson reader: one page per window, no scrolling. fitPage() sets --ls. */
+.lesson-screen .inner { display: flex; flex-direction: column; height: 100%; min-height: 0; padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+.lesson-page { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.lesson-screen .topbar, .lesson-screen .progress { flex: none; }
+.lesson-stage { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; padding-top: 18px; }
+.lesson-screen .lesson-card, .lesson-screen .experiment { width: 100%; padding: calc(26px * var(--ls, 1)) 24px; }
+.lesson-icon { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: rgba(255,255,255,.35); }
+.lesson-icon svg { width: 28px; height: 28px; }
+.lesson-card a svg { width: 14px; height: 14px; flex: none; }
+.lesson-screen .lesson-card .head { font-size: calc(36px * var(--ls, 1)); }
+.lesson-screen .lesson-card .lead, .lesson-screen .experiment p { font-size: calc(17px * var(--ls, 1)); }
+.lesson-screen .lesson-body { font-size: calc(17.5px * var(--ls, 1)); line-height: 1.5; }
+.lesson-screen .title-m { font-size: calc(26px * var(--ls, 1)); }
+.lesson-screen .lesson-body .serif { font-size: calc(22px * var(--ls, 1)) !important; }
+@media (min-width: 900px) {
+  .lesson-screen .inner { max-width: 760px; }
+  .lesson-screen .inner.two-col { max-width: 960px; }
+  .lesson-screen .two-col .lesson-body { columns: 2; column-gap: 36px; }
+  .lesson-screen .two-col .lesson-body p { break-inside: avoid-column; }
+  .lesson-screen .traps { column-span: all; grid-template-columns: repeat(3, 1fr); gap: 10px 22px; }
+}
 .lesson-nav .pill-btn { font-family: var(--sans); font-size: 16px; }
 
 /* ---------- Focus ---------- */
