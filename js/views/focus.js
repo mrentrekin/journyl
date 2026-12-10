@@ -146,7 +146,7 @@ function relax() {
       const ls = layers.filter((l) => l.category === cat);
       if (!ls.length) return null;
       return h('div', { style: { marginTop: '16px' } },
-        h('p', { class: 'small on-photo', style: { fontWeight: 700, margin: '0 0 8px 4px' } }, cat),
+        h('p', { class: 'small on-photo cat-head', style: { fontWeight: 700, margin: '0 0 8px 4px' } }, cat),
         h('div', { class: 'sound-grid' }, ls.map(soundTile)));
     }),
   ];

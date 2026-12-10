@@ -124,21 +124,23 @@ function arrange(content, tab) {
   const flat = [];
   const flatten = (el) => {
     for (const k of [...el.children]) {
-      if (k.tagName === 'DIV' && !k.className) flatten(k); else flat.push(k);
+      if ((k.tagName === 'DIV' && !k.className) || k.matches('.sound-grid')) flatten(k); else flat.push(k);
     }
   };
   for (const k of [...content.children]) {
     if (top && k.matches('.page-head, .chips, .segmented')) { head.append(k); continue; }
     if (top && k.firstElementChild?.matches('.chips')) head.append(k.firstElementChild);
     top = false;
-    if (k.tagName === 'DIV' && !k.className) flatten(k); else flat.push(k);
+    if ((k.tagName === 'DIV' && !k.className) || k.matches('.sound-grid')) flatten(k); else flat.push(k);
   }
   // Group into sections: a heading (with the line under it) and the cards that follow.
   const sections = [];
   for (const el of flat) {
-    const isHead = el.matches('.eyebrow, .section-head');
+    const isHead = el.matches('.eyebrow, .section-head, .cat-head');
     const last = sections[sections.length - 1];
-    if (isHead) sections.push({ label: h('div', { class: 'hs-label' }, el), cards: [] });
+    // A heading with no cards yet (like "Your mix") shares its band with the next one.
+    if (isHead && last && !last.cards.length && last.label) last.label.append(el);
+    else if (isHead) sections.push({ label: h('div', { class: 'hs-label' }, el), cards: [] });
     else if ((!last || !last.cards.length) && el.tagName === 'P' && !el.matches('.glass, .card')) {
       if (!last) sections.push({ label: h('div', { class: 'hs-label' }), cards: [] });
       sections[sections.length - 1].label.append(el);
