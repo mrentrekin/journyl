@@ -161,8 +161,10 @@ function arrange(content, tab) {
   body.addEventListener('scroll', update, { passive: true });
   requestAnimationFrame(update);
   body._updateNav = update;
+  // Replace everything: wrappers emptied by the moves above would otherwise stack
+  // their margins on top of the header and push it down.
   content.classList.add('hs-root');
-  content.append(head, nav, body);
+  content.replaceChildren(head, nav, body);
   return content;
 }
 
