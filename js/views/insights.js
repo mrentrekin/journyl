@@ -3,8 +3,10 @@ import { h, icon, startOfDay, addDays, fmt, words } from '../ui.js';
 import { entries, sessions, pref } from '../store.js';
 import { moods } from '../content/entries.js';
 import { openCalendar } from './calendar.js';
+import { entryRow } from './today.js';
 
-const VIEWS = ['Overview', 'Mood', 'Themes', 'Clinical', 'Practice'];
+const VIEWS = ['Overview', 'Entries', 'Mood', 'Themes', 'Clinical', 'Practice'];
+let query = '', kindFilter = 'All';
 
 export async function renderInsights() {
   const list = await entries();
@@ -31,11 +33,12 @@ export async function renderInsights() {
   let body;
   if (view === 'Overview') body = [overview(list, thisMonth), moodChart(list)];
   else if (view === 'Mood') body = [moodChart(list), moodSplit(list)];
+  else if (view === 'Entries') body = [journal(list)];
   else if (view === 'Themes') body = [themes(list)];
   else if (view === 'Clinical') body = [clinical(list)];
   else body = [practice(log)];
 
-  return h('div', {}, head, chips, stats, h('div', { style: { marginTop: '14px' } }, body));
+  return h('div', { class: 'insights' }, head, chips, stats, h('div', { class: 'insights-body' + (view === 'Entries' ? ' single' : '') }, body));
 }
 
 const stat = (n, l) => h('div', { class: 'stat glass smoke' }, h('div', { class: 'n' }, n), h('div', { class: 'l' }, l));
@@ -146,7 +149,18 @@ function clinical(list) {
   const feelings = count(c.flatMap((e) => e.emotions || [])).slice(0, 10);
   const rated = c.filter((e) => e.moodScore >= 0 || e.anxiety >= 0 || e.energy >= 0).slice(0, 14).reverse();
   const exercises = count(c.map((e) => e.title || e.heading)).slice(0, 8);
+  const ba = c.filter((e) => (e.title || e.heading) === 'Behavioral activation');
+  const valued = count(c.flatMap((e) => e.values || [])).slice(0, 10);
+  const avg = (k) => { const v = ba.map((e) => e[k]).filter((x) => x >= 0); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : null; };
   return [
+    card('Values you\'re activating', valued.length
+      ? [h('p', { class: 'muted', style: { marginTop: '6px' } }, 'From behavioral activation and values work: how often you acted for each value.'), bars(valued)]
+      : h('p', { class: 'muted', style: { marginTop: '10px' } }, 'Do a Behavioral activation or Values in action exercise and pick your values. The ones you act on show up here.')),
+    ba.length ? card('Behavioral activation', h('p', { class: 'muted', style: { marginTop: '6px' } },
+      `${ba.length} ${ba.length === 1 ? 'day' : 'days'} logged.` + (avg('mastery') ? ` Accomplishment averages ${avg('mastery')} of 10` : '') + (avg('pleasure') ? `, enjoyment ${avg('pleasure')} of 10.` : '.')),
+      ba.slice(0, 4).map((e) => h('div', { class: 'ba-row' },
+        h('span', { class: 'small muted' }, fmt(e.createdAt, { month: 'short', day: 'numeric' })),
+        h('span', {}, (e.values || []).join(', ') || '—')))) : null,
     rated.length > 1 ? card('Mood, anxiety and energy', lineChart(rated.map((e) => fmt(e.createdAt, { month: 'numeric', day: 'numeric' })), [
       { values: rated.map((e) => (e.moodScore >= 0 ? e.moodScore : null)), color: 'var(--sage)' },
       { values: rated.map((e) => (e.anxiety >= 0 ? e.anxiety : null)), color: '#C9826B' },
@@ -169,4 +183,37 @@ function practice(log) {
     card(`${minutes} mindful minutes`, h('p', { class: 'muted', style: { marginTop: '6px' } }, `${log.length} sessions in all.`), bars(kinds)),
     card('Most practiced', bars(favorites)),
   ];
+}
+
+/** Every entry, newest first, with search and a filter by kind. */
+function journal(list) {
+  const kinds = ['All', ...new Set(list.map((e) => (e.kind === 'Note' ? 'Write' : e.kind)))];
+  const results = h('div', { class: 'journal-list' });
+  const draw = () => {
+    const q = query.trim().toLowerCase();
+    const shown = list.filter((e) => (kindFilter === 'All' || (e.kind === 'Note' ? 'Write' : e.kind) === kindFilter)
+      && (!q || `${e.title} ${e.heading} ${e.text} ${(e.topics || []).join(' ')} ${(e.values || []).join(' ')}`.toLowerCase().includes(q)));
+    results.replaceChildren(
+      h('p', { class: 'eyebrow', style: { color: 'inherit', margin: '4px 0 10px' } }, `${shown.length} ${shown.length === 1 ? 'entry' : 'entries'}`),
+      ...(shown.length ? groupByMonth(shown) : [h('p', { class: 'muted' }, 'No entries match.')]));
+  };
+  const search = h('input', { type: 'search', class: 'search glass', placeholder: 'Search your entries', value: query, 'aria-label': 'Search entries' });
+  search.addEventListener('input', () => { query = search.value; draw(); });
+  const filters = h('div', { class: 'chips', style: { marginTop: '12px' } }, kinds.map((k) => h('button', {
+    class: 'chip glass' + (k === kindFilter ? ' selected' : ''),
+    onclick: (ev) => { kindFilter = k; filters.querySelectorAll('.chip').forEach((c) => c.classList.toggle('selected', c === ev.currentTarget)); draw(); },
+  }, k)));
+  draw();
+  return h('div', { class: 'card glass journal' }, h('h2', { class: 'title-s', style: { fontWeight: 500, fontSize: '22px' } }, 'Your journal'), search, filters, results);
+}
+
+function groupByMonth(list) {
+  const out = []; let key = '';
+  for (const e of list) {
+    const sameYear = new Date(e.createdAt).getFullYear() === new Date().getFullYear();
+    const k = fmt(e.createdAt, sameYear ? { weekday: 'long', month: 'long', day: 'numeric' } : { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' });
+    if (k !== key) { key = k; out.push(h('p', { class: 'day-label' }, k)); }
+    out.push(entryRow(e));
+  }
+  return out;
 }

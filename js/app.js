@@ -108,7 +108,8 @@ export async function render() {
 // Today is one fixed screen; on PCs the other tabs flow into columns that scroll sideways.
 function layoutFor(tab) {
   document.body.classList.toggle('fixed', tab.id === 'today');
-  document.body.classList.toggle('hscroll', tab.id !== 'today');
+  document.body.classList.toggle('hscroll', tab.id !== 'today' && tab.id !== 'insights');
+  document.body.classList.toggle('centered', tab.id === 'insights');
 }
 const pcLayout = matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)');
 pcLayout.addEventListener('change', () => render());
@@ -116,7 +117,7 @@ pcLayout.addEventListener('change', () => render());
 /** On PCs: the title and filters go across the top. Below, section headings sit in a band and
  *  the cards fill a grid two or three deep, running left to right, every row lined up. */
 function arrange(content, tab) {
-  if (tab.id === 'today' || !pcLayout.matches) return content;
+  if (tab.id === 'today' || tab.id === 'insights' || !pcLayout.matches) return content;
   const head = h('div', { class: 'hs-head' });
   const grid = h('div', { class: 'hs-cols' });
   let top = true;

@@ -665,3 +665,27 @@ body.fixed #page {
   .hs-cols .show-card .cover { width: 84px; height: 84px; border-radius: 15px; }
   .hs-cols .show-card p { -webkit-line-clamp: 2; }
 }
+
+/* ---------- Insights: centered, with the journal to review ---------- */
+.insights-body { margin-top: 14px; }
+.insights-body > .card:first-child { margin-top: 0; }
+.journal .search { width: 100%; margin-top: 14px; padding: 12px 16px; border-radius: 16px; border: 0; font: inherit; font-size: 15px; color: inherit; }
+.journal .search:focus { outline: 2px solid rgba(0,0,0,.2); }
+.journal .day-label { margin: 18px 0 8px; font-size: 13.5px; font-weight: 600; opacity: .8; }
+.journal .entry-row + .entry-row { margin-top: 10px; }
+.ba-row { display: flex; gap: 14px; padding: 8px 0; border-top: 1px solid rgba(0,0,0,.08); margin-top: 8px; font-size: 14.5px; }
+.ba-row .small { width: 52px; flex: none; }
+
+@media (min-width: 900px) {
+  body.centered #page { max-width: 1040px; padding-left: 48px; padding-right: 48px; }
+  body.centered .insights .page-head, body.centered .insights > .chips { justify-content: center; text-align: center; }
+  body.centered .insights .page-head { position: relative; }
+  body.centered .insights .page-head .circle-btn { position: absolute; right: 0; }
+  body.centered .insights > .chips.scroll { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
+  body.centered .insights .stats { max-width: 640px; margin-left: auto; margin-right: auto; }
+  body.centered .insights-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+  body.centered .insights-body > * { margin-top: 0 !important; }
+  body.centered .insights-body > .crisis, body.centered .insights-body > .empty { grid-column: 1 / -1; text-align: center; }
+  body.centered .insights-body.single { grid-template-columns: minmax(0, 760px); justify-content: center; }
+  body.centered .insights > .card.empty { max-width: 640px; margin-left: auto; margin-right: auto; text-align: center; }
+}

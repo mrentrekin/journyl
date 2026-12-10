@@ -144,29 +144,42 @@ export const guidedExercises = [
   },
   {
     "name": "Behavioral activation",
-    "summary": "Notice what lifts you, and plan a little more of it.",
+    "summary": "Low mood shrinks life down. Do small things that serve what you value, and watch how they shift your mood.",
     "steps": [
       {
+        "type": "values",
+        "key": "values",
+        "question": "Which of your values do you want to live by right now?",
+        "hint": "Pick the ones that matter most. Activities that serve a value lift mood more than ones that just fill time."
+      },
+      {
         "type": "text",
-        "question": "What did you do today?",
-        "hint": "Big or small, all of it counts."
+        "question": "What did you do today that served those values?",
+        "hint": "Big or small, all of it counts. Name the value each one served, e.g. \"Walked with Sam: connection, health.\""
       },
       {
         "type": "scale",
-        "question": "How capable did it make you feel?",
-        "low": "not at all",
-        "high": "very"
+        "key": "mastery",
+        "question": "How much of a sense of accomplishment did it give you?",
+        "low": "none",
+        "high": "a lot"
       },
       {
         "type": "scale",
+        "key": "pleasure",
         "question": "How much did you enjoy it?",
         "low": "not at all",
         "high": "loved it"
       },
       {
         "type": "text",
-        "question": "What's one thing you'll plan for tomorrow?",
-        "hint": "Something with a little mastery or pleasure in it."
+        "question": "What did you avoid or put off, and what did it cost you?",
+        "hint": "Avoidance brings short relief and keeps low mood going. Just notice it."
+      },
+      {
+        "type": "text",
+        "question": "One small activity for tomorrow, and the value it serves",
+        "hint": "Make it specific: what, when and where. E.g. \"Call Mom at 6pm: family.\" Start smaller than feels necessary."
       }
     ]
   },
@@ -306,9 +319,10 @@ export const guidedExercises = [
         "hint": "e.g. \"If I speak up, people will think I'm stupid.\""
       },
       {
-        "type": "text",
+        "type": "scale",
         "question": "How strongly do you believe it?",
-        "hint": "0–100%"
+        "low": "not at all",
+        "high": "completely"
       },
       {
         "type": "text",
@@ -634,9 +648,10 @@ export const guidedExercises = [
     "summary": "Pick a value and turn it into something you'll actually do this week.",
     "steps": [
       {
-        "type": "text",
+        "type": "values",
+        "key": "values",
         "question": "A value that matters to you",
-        "hint": "e.g. connection, courage, health"
+        "hint": "Choose one or two. A value is a direction, not a goal you finish."
       },
       {
         "type": "text",
@@ -644,9 +659,10 @@ export const guidedExercises = [
         "hint": "In your own words."
       },
       {
-        "type": "text",
-        "question": "How you're living it now",
-        "hint": "0–10, and why."
+        "type": "scale",
+        "question": "How fully are you living it right now?",
+        "low": "not at all",
+        "high": "fully"
       },
       {
         "type": "text",
@@ -4674,3 +4690,15 @@ export const flowStrings = {
   },
   "feelingPrefix": "Feeling "
 };
+
+/** Values a person can act on: used by behavioral activation and values work. */
+export const valuesList = ['Connection', 'Family', 'Friendship', 'Kindness', 'Health', 'Rest', 'Courage', 'Honesty', 'Curiosity', 'Learning', 'Creativity', 'Play', 'Nature', 'Adventure', 'Calm', 'Growth', 'Responsibility', 'Independence', 'Contribution', 'Community', 'Gratitude', 'Patience', 'Fairness', 'Beauty'];
+
+// Frameworks carry their own copies of the guided exercises; keep them the same as the list above.
+{
+  const byName = Object.fromEntries(guidedExercises.map((g) => [g.name, g]));
+  for (const f of frameworks) {
+    f.guided = f.guided.map((g) => byName[g.name] || g);
+    f.exercises = f.exercises.map((g) => byName[g.name] || g);
+  }
+}

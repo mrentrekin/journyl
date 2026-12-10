@@ -1,14 +1,14 @@
 // A guided clinical exercise, one question at a time. Saved as a Clinical entry.
 import { h, icon, screen, toast } from '../ui.js';
 import { newEntry, saveEntry } from '../store.js';
-import { feelingFamilies, ratingScales, intensityScale, careNote, flowStrings } from '../content/clinical.js';
+import { feelingFamilies, ratingScales, intensityScale, careNote, flowStrings, valuesList } from '../content/clinical.js';
 
 export function openExercise({ exercise, framework = null, date = null, fields = {} }) {
   const steps = exercise.steps;
   const answers = steps.map(() => '');
-  const st = { i: 0, emotions: new Set(), intensity: -1, ratings: { Mood: -1, Anxiety: -1, Energy: -1 }, sleep: -1, scales: {}, choices: {} };
+  const st = { i: 0, emotions: new Set(), intensity: -1, ratings: { Mood: -1, Anxiety: -1, Energy: -1 }, sleep: -1, scales: {}, choices: {}, values: new Set() };
 
-  const hasAnything = () => answers.some((a) => a.trim()) || st.emotions.size || Object.values(st.ratings).some((v) => v >= 0);
+  const hasAnything = () => answers.some((a) => a.trim()) || st.emotions.size || st.values.size || Object.values(st.ratings).some((v) => v >= 0);
 
   const finish = async (api) => {
     const blocks = steps.map((s, i) => {
@@ -16,16 +16,22 @@ export function openExercise({ exercise, framework = null, date = null, fields =
       if (s.type === 'feelings' && st.emotions.size) a = [...st.emotions].join(', ') + (st.intensity >= 0 ? ` (${st.intensity} of 10)` : '');
       if (s.type === 'scale' && st.scales[i] != null) a = `${st.scales[i]} of 10`;
       if (s.type === 'choices' && st.choices[i]) a = st.choices[i] + (a ? `. ${a}` : '');
+      if (s.type === 'values' && st.values.size) a = [...st.values].join(', ') + (a ? `. ${a}` : '');
       if (s.type === 'ratings') a = Object.entries(st.ratings).filter(([, v]) => v >= 0).map(([k, v]) => `${k} ${v}/10`).join(', ');
       return a ? `${s.question}\n${a}` : '';
     }).filter(Boolean);
+    const keyed = {};
+    steps.forEach((s, i) => {
+      if (s.key === 'values') keyed.values = [...st.values];
+      else if (s.key && s.type === 'scale' && st.scales[i] != null) keyed[s.key] = st.scales[i];
+    });
     const d = date ? new Date(date) : new Date();
     if (date) { const n = new Date(); d.setHours(n.getHours(), n.getMinutes()); }
     await saveEntry(newEntry({
       kind: 'Clinical', createdAt: d.getTime(), title: exercise.name, heading: exercise.name, framework,
       text: blocks.join('\n\n'), emotions: [...st.emotions], intensity: st.intensity,
       moodScore: st.ratings.Mood, anxiety: st.ratings.Anxiety, energy: st.ratings.Energy, sleepHours: st.sleep,
-      ...fields,
+      ...keyed, ...fields,
     }));
     api.close();
     toast('Saved to your journal');
@@ -91,6 +97,14 @@ export function openExercise({ exercise, framework = null, date = null, fields =
       ];
     }
     if (step.type === 'scale') return [q, hint, scale('', step.low, step.high, st.scales[i] ?? -1, (v) => { st.scales[i] = v; }), note('Anything to add? (optional)')];
+    if (step.type === 'values') {
+      return [q, hint,
+        h('div', { class: 'chips', style: { marginTop: '16px' } }, valuesList.map((v) => h('button', {
+          class: 'chip glass' + (st.values.has(v) ? ' selected' : ''),
+          onclick: () => { st.values.has(v) ? st.values.delete(v) : st.values.add(v); api.render(); },
+        }, v))),
+        note('Another value, or why these matter (optional)')];
+    }
     if (step.type === 'choices') {
       return [q, hint,
         h('div', { class: 'chips', style: { marginTop: '16px' } }, step.options.map((o) => h('button', {
