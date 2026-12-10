@@ -16,24 +16,31 @@ export const voiceURL = (text) => `sounds/voice/v_${voiceKey(text)}.m4a`;
 /** Plays a recorded line if there is one, or reads it aloud with the browser's voice. */
 export function playLine(text, { onend } = {}) {
   const a = new Audio(voiceURL(text));
-  let fellBack = false;
-  const fallback = () => {
-    if (fellBack) return; fellBack = true;
+  let fellBack = false, stopped = false;
+  const fallback = (e) => {
+    // Stopping clears the clip, which the browser reports as an error or an aborted play():
+    // that is not a missing recording, so never fall back to the browser's voice then.
+    if (fellBack || stopped || e?.name === 'AbortError') return; fellBack = true;
     if (!('speechSynthesis' in window)) { onend?.(); return; }
     const u = new SpeechSynthesisUtterance(text);
     u.rate = 0.9; u.pitch = 1;
     const v = speechSynthesis.getVoices().find((x) => /en-US/.test(x.lang) && /Samantha|Ava|Allison|Natural|Google US/.test(x.name));
     if (v) u.voice = v;
-    u.onend = () => onend?.();
+    u.onend = () => { if (!stopped) onend?.(); };
     speechSynthesis.speak(u);
     handle.synth = true;
   };
   const handle = {
-    stop() { a.pause(); a.src = ''; if (this.synth) speechSynthesis.cancel(); },
+    stop() {
+      stopped = true;
+      a.removeEventListener('error', fallback);
+      a.pause(); a.removeAttribute('src'); a.load();
+      if (this.synth) speechSynthesis.cancel();
+    },
     synth: false,
   };
   a.addEventListener('error', fallback);
-  a.addEventListener('ended', () => onend?.());
+  a.addEventListener('ended', () => { if (!stopped) onend?.(); });
   a.play().catch(fallback);
   return handle;
 }
