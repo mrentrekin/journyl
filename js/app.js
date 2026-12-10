@@ -170,28 +170,68 @@ function arrange(content, tab) {
   return content;
 }
 
+/** Sounds: every tile on one even grid, running down then across with no empty slots.
+ *  Each category's name sits in the gap just above its first tile. */
+function packColumns(body, grid, secs, padY, gap) {
+  // Collected once: on a resize the parts are already in place.
+  if (!grid._pack) {
+    const intro = h('div', { class: 'hs-label' });
+    const tiles = [];
+    let pending = null;
+    for (const sec of secs) {
+      if (sec.label) for (const el of [...sec.label.children]) {
+        if (el.matches('.cat-head')) pending = el.textContent.trim(); else intro.append(el);
+      }
+      for (const c of sec.cards) {
+        c.querySelector(':scope > .cat-tag')?.remove();
+        if (pending) { c.prepend(h('span', { class: 'cat-tag' }, pending)); pending = null; }
+        tiles.push(c);
+      }
+    }
+    grid._pack = { intro, tiles };
+  }
+  const { intro, tiles } = grid._pack;
+  const rowGap = 34; // room for a category name between rows
+  grid.style.rowGap = rowGap + 'px';
+  grid.replaceChildren(intro, ...tiles);
+  intro.style.gridColumn = '1 / span 4'; intro.style.gridRow = '1';
+  const tileH = Math.max(1, ...tiles.map((t) => t.offsetHeight));
+  const introH = intro.offsetHeight;
+  const rows = Math.max(1, Math.floor((body.clientHeight - padY - introH - rowGap + rowGap) / (tileH + rowGap)));
+  const cols = Math.ceil(tiles.length / rows);
+  intro.style.gridColumn = `1 / span ${Math.min(cols, 4)}`;
+  tiles.forEach((t, i) => { t.style.gridColumn = String(1 + Math.floor(i / rows)); t.style.gridRow = String(2 + (i % rows)); });
+  grid.style.gridTemplateRows = `auto repeat(${rows}, auto)`;
+}
+
 /** Fit whole columns to the window and place each card; runs after the page is in the DOM. */
 function placeGrid() {
   const body = document.querySelector('#page .hs-body');
   const grid = body?.querySelector('.hs-cols');
   if (!grid?._sections) return;
+  const sounds = !!grid.querySelector('.sound-tile');
+  grid.style.columnGap = sounds ? '12px' : '';
+  grid.style.rowGap = sounds ? '12px' : '';
   const cs = getComputedStyle(grid);
   const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
   const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
   const gap = parseFloat(cs.columnGap) || 28;
   const rowGap = parseFloat(cs.rowGap) || 14;
   const avail = body.clientWidth - padX;
-  const per = Math.max(1, Math.round((avail + gap) / (380 + gap)));
+  // Sound tiles are small squares-ish; everything else uses wide cards.
+  const target = sounds ? 190 : 380;
+  const per = Math.max(1, Math.round((avail + gap) / (target + gap)));
   const colW = Math.floor((avail - (per - 1) * gap) / per);
   grid.style.gridAutoColumns = colW + 'px';
   grid.style.setProperty('--col', colW + 'px');
   // Measure at that width, then decide how many cards fit in a column.
   for (const el of grid.children) { el.style.gridColumn = '1'; el.style.gridRow = 'auto'; }
   const secs = grid._sections;
+  if (sounds) { packColumns(body, grid, secs, padY, rowGap); body._updateNav?.(); return; }
   const labelH = Math.max(0, ...secs.filter((s) => s.label).map((s) => s.label.offsetHeight));
   const cardH = Math.max(1, ...secs.flatMap((s) => s.cards.map((c) => c.offsetHeight)));
   const podcasts = !!grid.querySelector('.show-card');
-  const rows = podcasts ? 2 : Math.max(1, Math.min(6, Math.floor((body.clientHeight - padY - (labelH ? labelH + rowGap : 0) + rowGap) / (cardH + rowGap) + 0.12)));
+  const rows = podcasts ? 2 : Math.max(1, Math.min(8, Math.floor((body.clientHeight - padY - (labelH ? labelH + rowGap : 0) + rowGap) / (cardH + rowGap) + 0.12)));
   let col = 1;
   for (const sec of secs) {
     const span = Math.max(1, Math.ceil(sec.cards.length / rows));

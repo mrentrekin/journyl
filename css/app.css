@@ -635,6 +635,9 @@ body.fixed #page {
   .hs-cols > .hs-label { align-self: end; justify-self: start; padding-bottom: 2px; max-width: max(var(--col, 380px), 560px); }
   .hs-cols > .hs-label > * + * { margin-top: 4px; }
   .hs-cols > .hs-label .cat-head { margin: 10px 0 0 !important; font-size: 15px; }
+  .hs-cols > .sound-tile { position: relative; overflow: visible; min-height: 92px; }
+  .hs-cols > .hs-label:first-child { max-width: none; }
+  .sound-tile > .cat-tag { position: absolute; left: 4px; bottom: calc(100% + 8px); font-size: 15px; font-weight: 700; white-space: nowrap; color: var(--card-ink); text-shadow: var(--halo); }
   .hs-cols > .hs-label > .cat-head:first-child { margin-top: 0 !important; }
 }
 .quote-card { cursor: pointer; }
