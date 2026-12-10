@@ -508,6 +508,8 @@ body.immersive #tabs, body.immersive #mini-player { display: none; }
 
 .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--hairline); }
 .setting-row:last-child { border-bottom: 0; }
+.setting-row > svg { width: 20px; height: 20px; flex: none; opacity: .7; }
+.setting-row > span { min-width: 0; flex: 1; }
 .bg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .bg-grid button { aspect-ratio: 3/4; border-radius: 16px; background-size: cover; background-position: center; position: relative; overflow: hidden; border: 2px solid transparent; }
 .bg-grid button.on { border-color: var(--ink); }
